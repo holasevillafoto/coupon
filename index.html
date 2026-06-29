@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COCODAK · 쿠폰 / Cupón</title>
+<style>
+  :root{
+    --bg:#f5efe6;
+    --card:#ffffff;
+    --ink:#2b2118;
+    --muted:#8a7d6d;
+    --line:#e7ddcd;
+    /* OZIK = 블랙&화이트 미니멀 / COCOBUNSIK = 레드+크림 분식 */
+    --ozik:#111111;
+    --ozik-soft:#f1f1f1;
+    --bun:#D52E26;
+    --bun-soft:#F4EFE4;
+    --cream:#F4EFE4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:440px;margin:0 auto;padding:22px 16px 40px}
+  .brandbar{text-align:center;margin-bottom:18px}
+  .brandbar .host{font-size:13px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+  .brandbar .host b{color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;
+    overflow:hidden;box-shadow:0 10px 30px rgba(43,33,24,.08);margin-bottom:22px}
+  .top{padding:24px 22px 18px;color:#fff;position:relative}
+  .top.ozik{background:var(--ozik)}
+  .top.bun{background:var(--bun)}
+  .checker{height:14px;width:100%;
+    background-image:linear-gradient(45deg,#fff 25%,transparent 25%),linear-gradient(-45deg,#fff 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff 75%),linear-gradient(-45deg,transparent 75%,#fff 75%);
+    background-size:14px 14px;background-position:0 0,0 7px,7px -7px,-7px 0;background-color:var(--bun)}
+  .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+  .shopname{font-size:30px;font-weight:800;margin-top:6px;line-height:1.05}
+  .shoptag{font-size:13px;opacity:.9;margin-top:4px}
+  .freebadge{display:inline-block;margin-top:14px;background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.45);border-radius:999px;
+    padding:7px 14px;font-size:13px;font-weight:700;letter-spacing:.04em}
+  .body{padding:22px}
+  .offer{font-size:21px;font-weight:800;line-height:1.3}
+  .offer .es{display:block;font-size:15px;font-weight:600;color:var(--muted);margin-top:4px}
+  .perf{border:2px dashed var(--line);border-radius:16px;margin-top:18px;padding:16px;text-align:center;background:#fbf7f0}
+  .perf .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .code{font-size:26px;font-weight:800;letter-spacing:.12em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .dates{display:flex;gap:10px;margin-top:16px}
+  .datebox{flex:1;background:#fbf7f0;border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+  .datebox .t{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .datebox .d{font-size:17px;font-weight:800;margin-top:3px}
+  .datebox.exp .d{color:var(--bun)}
+  .howto{margin-top:18px;font-size:13px;color:var(--muted);line-height:1.6}
+  .howto b{color:var(--ink)}
+  .fine{margin-top:14px;font-size:11px;color:var(--muted);line-height:1.55;border-top:1px solid var(--line);padding-top:12px}
+  .foot{text-align:center;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .pulse{animation:p 2s ease-in-out infinite}
+  @keyframes p{0%,100%{opacity:1}50%{opacity:.55}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brandbar">
+    <div class="host">Cortesía de · 제공 <b>COCODAK</b> · Hola Sevilla</div>
+  </div>
+  <div id="coupons"></div>
+  <div class="foot">
+    Comma Family S.L. · Sevilla<br>
+    화면을 직원에게 보여주세요 · Muestra esta pantalla al personal
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---- 혜택 정의 / Definición de ofertas ----
+  var SHOPS = {
+    ozik: {
+      cls:"ozik",
+      kicker:"CAFE",
+      name:"OZIK",
+      tag:"Café & Postres · 카페",
+      free:"무료 쿠키 · Galleta GRATIS",
+      offerKo:"쿠키 1개 무료",
+      offerEs:"1 galleta gratis",
+      prefix:"OZ"
+    },
+    cocobunsik: {
+      cls:"bun",
+      kicker:"BUNSIK",
+      name:"COCOBUNSIK",
+      tag:"Comida coreana de calle · 분식",
+      free:"무료 음료 · Bebida GRATIS",
+      offerKo:"탄산음료 또는 캔맥주 1개 무료",
+      offerEs:"1 refresco o cerveza en lata gratis",
+      prefix:"CB"
+    }
+  };
+
+  function fmt(d){
+    var y=d.getFullYear();
+    var m=("0"+(d.getMonth()+1)).slice(-2);
+    var day=("0"+d.getDate()).slice(-2);
+    return y+"."+m+"."+day;
+  }
+  function fmtEs(d){
+    var meses=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+    return d.getDate()+" "+meses[d.getMonth()]+" "+d.getFullYear();
+  }
+
+  var today=new Date();
+  var expiry=new Date();
+  expiry.setDate(today.getDate()+14); // 발행일 포함 2주 / 14 días
+
+  function codeFor(prefix){
+    var y=today.getFullYear().toString().slice(-2);
+    var m=("0"+(today.getMonth()+1)).slice(-2);
+    var d=("0"+today.getDate()).slice(-2);
+    return prefix+"-"+y+m+d;
+  }
+
+  function cardHtml(s){
+    return ''+
+    '<div class="card">'+
+      '<div class="top '+s.cls+'">'+
+        '<div class="kicker">'+s.kicker+'</div>'+
+        '<div class="shopname">'+s.name+'</div>'+
+        '<div class="shoptag">'+s.tag+'</div>'+
+        '<span class="freebadge">'+s.free+'</span>'+
+      '</div>'+
+      (s.cls==='bun'?'<div class="checker"></div>':'')+
+      '<div class="body">'+
+        '<div class="offer">'+s.offerKo+
+          '<span class="es">'+s.offerEs+'</span>'+
+        '</div>'+
+        '<div class="perf">'+
+          '<div class="label">Código de cupón · 쿠폰번호</div>'+
+          '<div class="code">'+codeFor(s.prefix)+'</div>'+
+        '</div>'+
+        '<div class="dates">'+
+          '<div class="datebox">'+
+            '<div class="t">발행일 · Emitido</div>'+
+            '<div class="d">'+fmt(today)+'</div>'+
+            '<div class="t" style="margin-top:2px">'+fmtEs(today)+'</div>'+
+          '</div>'+
+          '<div class="datebox exp">'+
+            '<div class="t">유효기간 · Válido hasta</div>'+
+            '<div class="d pulse">'+fmt(expiry)+'</div>'+
+            '<div class="t" style="margin-top:2px">'+fmtEs(expiry)+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="howto">'+
+          '<b>사용방법:</b> 매장에서 이 화면을 직원에게 보여주세요.<br>'+
+          '<b>Cómo usar:</b> muestra esta pantalla al personal en tienda.'+
+        '</div>'+
+        '<div class="fine">'+
+          '발행일로부터 2주간 유효 · 1회 1매 사용 · 다른 할인과 중복 불가 · 현금 교환 불가<br>'+
+          'Válido 14 días desde la emisión · 1 uso por persona · No acumulable · Sin valor en efectivo'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }
+
+  var param=(new URLSearchParams(window.location.search)).get("shop");
+  var target=document.getElementById("coupons");
+  var html="";
+  if(param && SHOPS[param.toLowerCase()]){
+    html=cardHtml(SHOPS[param.toLowerCase()]);
+  }else{
+    html=cardHtml(SHOPS.ozik)+cardHtml(SHOPS.cocobunsik);
+  }
+  target.innerHTML=html;
+})();
+</script>
+</body>
+</html>
